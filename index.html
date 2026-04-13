@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kishan Private Messenger Pro Max 👑💖</title>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Marcellus&family=Monoton&family=Orbitron&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    
+    <style>
+        :root { --bg: #fdfaf3; --border: #b59410; --text-msg: #d32f2f; --user: #b59410; --input-bg: #fff; }
+        .neon-theme { --bg: #000000; --border: #ff00ff; --text-msg: #fff; --user: #00ffff; --input-bg: #111; }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; transition: all 0.3s ease; }
+        body { font-family: 'Marcellus', serif; height: 100vh; display: flex; flex-direction: column; background-color: var(--bg); padding: 10px; overflow: hidden; }
+
+        .app-container { flex: 1; display: flex; flex-direction: column; border: 5px double var(--border); border-radius: 40px; overflow: hidden; background: var(--bg); position: relative; }
+        .neon-theme .app-container { border: 3px solid #ff00ff; box-shadow: 0 0 20px #ff00ff, inset 0 0 10px #ff00ff; }
+
+        .header-area { width: 100%; display: flex; justify-content: center; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(181, 148, 16, 0.2); background: var(--bg); }
+        .dynamic-island { width: 130px; height: 35px; border-radius: 20px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--border); background: #ffffff; }
+        .neon-theme .dynamic-island { background: #000; border: 2px solid #ff00ff; box-shadow: 0 0 10px #ff00ff; }
+        #active-user-display { font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: bold; text-transform: uppercase; color: #b59410; }
+        .neon-theme #active-user-display { color: #00ffff; text-shadow: 0 0 5px #00ffff; }
+
+        /* Typing Indicator CSS */
+        #typing-status { 
+            padding: 5px 20px; 
+            font-size: 12px; 
+            font-style: italic; 
+            color: var(--border); 
+            min-height: 20px; 
+            display: none;
+        }
+        .dot { animation: blink 1s infinite; }
+        @keyframes blink { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
+
+        .menu-dots { position: absolute; top: 15px; right: 25px; cursor: pointer; color: var(--border); font-size: 24px; z-index: 11; }
+        .theme-panel { display: none; position: absolute; top: 50px; right: 20px; background: #fff; border: 1px solid var(--border); border-radius: 10px; z-index: 100; overflow: hidden; }
+        .theme-item { padding: 10px 15px; cursor: pointer; font-size: 14px; color: #333; border-bottom: 1px solid #eee; }
+
+        #chat-box { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+        .msg { max-width: 80%; padding: 12px 15px; border-radius: 10px; font-family: 'Great Vibes', cursive; font-size: 20px; color: var(--text-msg); position: relative; }
+        .sent { background: rgba(253, 250, 243, 0.9); align-self: flex-end; border: 1px solid rgba(181, 148, 16, 0.4); }
+        .received { background: #ffffff; align-self: flex-start; border: 1px solid rgba(181, 148, 16, 0.2); }
+        .neon-theme .msg { font-family: 'Marcellus', serif; font-size: 16px; }
+        .neon-theme .sent { background: #000; border: 1px solid #ff00ff; box-shadow: 0 0 10px #ff00ff; }
+        .neon-theme .received { background: #000; border: 1px solid #00ffff; box-shadow: 0 0 10px #00ffff; }
+
+        .input-area { background: transparent; padding: 10px; display: flex; flex-direction: column; gap: 8px; border-top: 2px solid var(--border); }
+        .controls { display: flex; gap: 5px; }
+        input { border: 1px solid var(--border); padding: 10px; border-radius: 20px; outline: none; background: var(--input-bg); color: #333; font-size: 12px; }
+        .neon-theme input { color: #fff; border-color: #ff00ff; }
+
+        #action-menu { display: none; position: fixed; background: #fff; border: 1px solid var(--border); border-radius: 10px; z-index: 1000; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .menu-item { padding: 10px 20px; cursor: pointer; color: var(--border); text-align: center; font-family: 'Marcellus', serif; }
+
+        button#sendBtn { background: var(--border); color: #fdfaf3; border: none; border-radius: 50%; width: 45px; height: 45px; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; align-self: flex-end;}
+        .neon-theme button#sendBtn { background: #ff00ff; box-shadow: 0 0 10px #ff00ff; }
+    </style>
+</head>
+<body>
+
+<div id="action-menu">
+    <div class="menu-item" onclick="handleEdit()">✍️ Edit</div>
+    <div class="menu-item delete" onclick="handleDelete()" style="color:red">🗑️ Delete</div>
+</div>
+
+<div class="app-container">
+    <div class="menu-dots" onclick="toggleThemePanel()">⋮</div>
+    <div class="theme-panel" id="themePanel">
+        <div class="theme-item" onclick="setTheme('royal')">👑 Royal Mode</div>
+        <div class="theme-item" onclick="setTheme('neon')">💖 Neon Mode</div>
+    </div>
+
+    <div class="header-area">
+        <div class="dynamic-island"><div id="active-user-display">Kishan</div></div>
+    </div>
+    
+    <div id="chat-box"></div>
+    
+    <div id="typing-status">someone is typing<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></div>
+
+    <div class="input-area">
+        <div class="controls">
+            <input type="text" id="myUsername" placeholder="Name" style="width: 40%;">
+            <input type="text" id="roomID" placeholder="Room ID (e.g. M1)" style="width: 60%;" onchange="switchRoom()">
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <input type="text" id="myMessage" placeholder="Type a message..." style="flex: 1;" oninput="handleTyping()">
+            <button id="sendBtn" onclick="sendMsg()">➤</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyCnGjdyS5lHvBCjJ8gu8qUrA09wACOIiPk",
+        authDomain: "kishanchat-c416f.firebaseapp.com",
+        databaseURL: "https://kishanchat-c416f-default-rtdb.firebaseio.com/",
+        projectId: "kishanchat-c416f",
+        storageBucket: "kishanchat-c416f.firebasestorage.app",
+        messagingSenderId: "190792863062",
+        appId: "1:190792863062:web:e9f92898e85de5020bdaf7"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    let selectedMsgKey = null;
+    let longPressTimer;
+    let currentRoom = "Public";
+    let typingTimeout;
+
+    function toggleThemePanel() {
+        let p = document.getElementById('themePanel');
+        p.style.display = p.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function setTheme(theme) {
+        if(theme === 'neon') document.body.classList.add('neon-theme');
+        else document.body.classList.remove('neon-theme');
+        toggleThemePanel();
+    }
+
+    function switchRoom() {
+        currentRoom = document.getElementById("roomID").value || "Public";
+        document.getElementById("chat-box").innerHTML = ""; 
+        db.ref("rooms/" + currentRoom).off();
+        db.ref("typing/" + currentRoom).off(); // Old typing room off
+        loadMessages();
+        listenTyping(); // Listen in new room
+    }
+
+    // --- Typing Logic Start ---
+    function handleTyping() {
+        let name = document.getElementById("myUsername").value || "Someone";
+        db.ref("typing/" + currentRoom).set({ user: name, isTyping: true });
+        
+        clearTimeout(typingTimeout);
+        typingTimeout = setTimeout(() => {
+            db.ref("typing/" + currentRoom).remove();
+        }, 2000); // 2 seconds baad stop ho jayega
+    }
+
+    function listenTyping() {
+        db.ref("typing/" + currentRoom).on("value", (snap) => {
+            let data = snap.val();
+            let myName = document.getElementById("myUsername").value;
+            let statusDiv = document.getElementById("typing-status");
+            
+            if (data && data.isTyping && data.user !== myName) {
+                statusDiv.innerHTML = `${data.user} is typing<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span>`;
+                statusDiv.style.display = "block";
+            } else {
+                statusDiv.style.display = "none";
+            }
+        });
+    }
+    // --- Typing Logic End ---
+
+    function sendMsg() {
+        let name = document.getElementById("myUsername").value || "Anonymous";
+        let msgInput = document.getElementById("myMessage");
+        if(msgInput.value.trim() !== "") {
+            db.ref("rooms/" + currentRoom).push().set({ "sender": name, "text": msgInput.value });
+            msgInput.value = "";
+            db.ref("typing/" + currentRoom).remove(); // Send ke baad typing hata do
+        }
+    }
+
+    function loadMessages() {
+        db.ref("rooms/" + currentRoom).on("child_added", (snap) => {
+            let data = snap.val();
+            renderMessage(data, snap.key);
+            document.getElementById('active-user-display').innerText = data.sender;
+        });
+        db.ref("rooms/" + currentRoom).on("child_removed", (snap) => {
+            let el = document.getElementById(snap.key); if(el) el.remove();
+        });
+        db.ref("rooms/" + currentRoom).on("child_changed", (snap) => {
+            let el = document.getElementById("txt-"+snap.key); if(el) el.innerText = snap.val().text;
+        });
+    }
+
+    function renderMessage(data, key) {
+        let currentUserName = document.getElementById("myUsername").value;
+        let type = (data.sender === currentUserName) ? "sent" : "received";
+        let html = `<div class="msg ${type}" id="${key}" 
+                     onmousedown="startHold('${key}', '${type}')" onmouseup="clearTimeout(longPressTimer)"
+                     ontouchstart="startHold('${key}', '${type}')" ontouchend="clearTimeout(longPressTimer)">
+                        <span style="font-size:10px; display:block; color:var(--user)">${data.sender}</span>
+                        <span id="txt-${key}">${data.text}</span>
+                    </div>`;
+        document.getElementById("chat-box").innerHTML += html;
+        document.getElementById("chat-box").scrollTop = document.getElementById("chat-box").scrollHeight;
+    }
+
+    function startHold(key, type) {
+        if(type === 'sent') {
+            longPressTimer = setTimeout(() => {
+                selectedMsgKey = key;
+                let menu = document.getElementById('action-menu');
+                menu.style.display = 'block';
+                menu.style.top = '50%'; menu.style.left = '50%'; menu.style.transform = 'translate(-50%, -50%)';
+            }, 3000);
+        }
+    }
+
+    function handleEdit() {
+        let old = document.getElementById("txt-"+selectedMsgKey).innerText;
+        let newT = prompt("Edit:", old);
+        if(newT) db.ref("rooms/" + currentRoom + "/" + selectedMsgKey).update({"text": newT + " (edited)"});
+    }
+    function handleDelete() { if(confirm("Delete?")) db.ref("rooms/" + currentRoom + "/" + selectedMsgKey).remove(); }
+    
+    window.onclick = function(e) { if(!e.target.matches('.msg')) document.getElementById('action-menu').style.display='none'; }
+    
+    // Sab kuch shuru karne ke liye
+    loadMessages();
+    listenTyping();
+</script>
+</body>
+</html>
